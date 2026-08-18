@@ -1,0 +1,52 @@
+name: Compilar APK Android
+
+on:
+  push:
+    branches: [ main, master, principal ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v3
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+
+      - name: Configurar Java (JDK 17)
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependencias de Capacitor
+        run: npm install
+
+      - name: Agregar plataforma Android
+        run: npx cap add android
+
+      - name: Mover archivos nativos a su carpeta correspondiente
+        run: |
+          mkdir -p android/app/src/main/java/com/nexo/atomico/
+          cp AlarmReceiver.java android/app/src/main/java/com/nexo/atomico/ || true
+          cp MainActivity.java android/app/src/main/java/com/nexo/atomico/ || true
+          cp WebAppInterface.java android/app/src/main/java/com/nexo/atomico/ || true
+
+      - name: Sincronizar Android
+        run: npx cap sync android
+
+      - name: Construir APK (Debug)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Subir APK generado
+        uses: actions/upload-artifact@v3
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
